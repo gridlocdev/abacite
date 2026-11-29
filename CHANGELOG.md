@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Improvements
+
+- **⌘↩ runs a window's main button.** In any window, **⌘↩** (Ctrl+Enter on Windows and Linux) does what its main button does, such as **Done** in Settings, **Rename**, **Restore** or **Allow**, wherever the focus is.
+
 ## 1.1.0
 
 Abacite 1.1.0 lets Firefox and Safari open a session folder.

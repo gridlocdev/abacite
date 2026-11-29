@@ -5,7 +5,7 @@ import { trapTab } from './focusTrap.ts';
 
 /**
  * The one modal dialog: labelled by its title, Escape and a click on the backdrop close it, ⌘Enter (Ctrl+Enter)
- * submits it from any field, Tab stays inside it, focus moves in when it opens and goes back where it was when it closes.
+ * submits it from any field (or, with no onSubmit, clicks its primary button: Done, Restore, Allow…), Tab stays inside it, focus moves in when it opens and goes back where it was when it closes.
  */
 export function Dialog(props: {
   readonly title: string;
@@ -50,10 +50,11 @@ export function Dialog(props: {
             e.preventDefault();
             e.stopPropagation();
             props.onClose();
-          } else if (props.onSubmit && isSubmitKey(e)) {
+          } else if (isSubmitKey(e)) {
             e.preventDefault();
             e.stopPropagation();
-            ref.current?.requestSubmit();
+            if (props.onSubmit) ref.current?.requestSubmit();
+            else primaryButton(ref.current)?.click();
           } else if (isUndoKey(e) && !keepsOwnUndo(e.target)) {
             // The browser's own undo would take back typing in a field behind the dialog, and move the keyboard
             // there. A text field in the dialog keeps its undo.
@@ -79,6 +80,12 @@ export function Dialog(props: {
       </div>
     </div>
   );
+}
+
+/** The dialog's primary action, as a click would run it; none when it is missing or disabled. */
+function primaryButton(form: HTMLFormElement | null): HTMLButtonElement | null {
+  const button = form?.querySelector<HTMLButtonElement>('.ab-dialog-actions .ab-button-primary');
+  return button && !button.disabled ? button : null;
 }
 
 /** Input types that hold typed text, so ⌘Z in them undoes typing. A radio or checkbox has none. */

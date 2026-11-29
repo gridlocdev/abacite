@@ -22,8 +22,19 @@ function rows(): { label: string; mac: string[]; other: string[] }[] {
     .map(([label = '', mac = '', other = '']) => ({ label, mac: bold(mac), other: bold(other) }));
 }
 
-/** Keys in the doc that aren't catalog shortcuts on purpose (mouse clicks, the text field's own keys). */
-const NOT_COMMANDS = new Set(['⌘V', 'Ctrl+V', '⌘Z', '⇧⌘Z', 'Ctrl+Z', 'Ctrl+Shift+Z', '⌥-click', 'Alt-click']);
+/** Keys in the doc that aren't catalog shortcuts on purpose (mouse clicks, a text field's or a window's own keys). */
+const NOT_COMMANDS = new Set([
+  '⌘V',
+  'Ctrl+V',
+  '⌘Z',
+  '⇧⌘Z',
+  'Ctrl+Z',
+  'Ctrl+Shift+Z',
+  '⌥-click',
+  'Alt-click',
+  '⌘↩',
+  'Ctrl+Enter',
+]);
 
 describe('docs/controls.md', () => {
   for (const mac of [true, false]) {

@@ -424,6 +424,32 @@ test.describe('Session files', () => {
 });
 
 test.describe('Commands and shortcuts', () => {
+  test("⌘↩ runs a window's main button from any field, with the same checks as a click", async ({ page }) => {
+    await page.keyboard.press('ControlOrMeta+Comma');
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    const group = settings.getByRole('checkbox', { name: /Group digits/ });
+    await group.focus();
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(settings).toBeHidden();
+    await expect(expression(page)).toBeFocused();
+
+    await runCommand(page, 'Rename Session');
+    const rename = page.getByRole('dialog', { name: 'Rename Session' });
+    await page.keyboard.type('a/b');
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(rename.getByRole('alert')).toBeVisible();
+    await expect(rename).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+KeyA');
+    await page.keyboard.type('Groceries');
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(rename).toBeHidden();
+    await page.keyboard.press('ControlOrMeta+KeyT');
+    await expect(session(page).getByRole('heading')).toHaveText(/Groceries/);
+    // The key ran Done, not the focused checkbox.
+    await page.keyboard.press('ControlOrMeta+Comma');
+    await expect(settings.getByRole('checkbox', { name: /Group digits/ })).toBeChecked();
+  });
+
   test('the status bar buttons name their shortcuts', async ({ page }) => {
     const mod = process.platform === 'darwin' ? '⌘' : 'Ctrl+';
     await expect(page.getByRole('button', { name: 'Settings' })).toHaveAttribute(

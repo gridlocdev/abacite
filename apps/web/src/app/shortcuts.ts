@@ -35,6 +35,7 @@ function extras(mac: boolean): Partial<Record<CommandGroup, ShortcutLine[]>> {
         title: 'Next / previous command in the command menu',
         keys: mac ? [['↓'], ['↑'], ['⇥'], ['⇧⇥']] : [['Down'], ['Up'], ['Tab'], ['Shift+Tab']],
       },
+      { title: "Run a window's main button (Done, Rename…)", keys: [[mac ? '⌘↩' : 'Ctrl+Enter']] },
       { title: 'Close a window or menu', keys: [['Esc']] },
     ],
   };

@@ -45,9 +45,10 @@ The session panel's header names the open session: click it to open another.
 
 ## App
 
-| Action                 | macOS   | Windows / Linux |
-| ---------------------- | ------- | --------------- |
-| Settings               | **⌘,**  | **Ctrl+,**      |
-| Command menu           | **⌘K**  | **Ctrl+K**      |
-| Keyboard Shortcuts     | **⌘/**  | **Ctrl+/**      |
-| Close a window or menu | **Esc** | **Esc**         |
+| Action                                     | macOS   | Windows / Linux |
+| ------------------------------------------ | ------- | --------------- |
+| Settings                                   | **⌘,**  | **Ctrl+,**      |
+| Command menu                               | **⌘K**  | **Ctrl+K**      |
+| Keyboard Shortcuts                         | **⌘/**  | **Ctrl+/**      |
+| Run a window's main button (Done, Rename…) | **⌘↩**  | **Ctrl+Enter**  |
+| Close a window or menu                     | **Esc** | **Esc**         |
