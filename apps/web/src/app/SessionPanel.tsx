@@ -81,7 +81,10 @@ export function SessionPanel({ app, name }: { readonly app: AppController; reado
           class="ab-session-lines"
           ref={list}
           onFocusIn={(e) => {
-            const i = Number((e.target as HTMLElement).closest('[data-index]')?.getAttribute('data-index'));
+            // The row's place, found when focus arrives: rows don't carry it, so a full session's commit (the
+            // oldest line drops off and every place shifts) leaves them alone.
+            const row = (e.target as HTMLElement).closest('li');
+            const i = row && list.current ? Array.prototype.indexOf.call(list.current.children, row) : -1;
             app.sessionFocus.value = lines[i] ?? null;
           }}
           onFocusOut={(e) => {
@@ -112,7 +115,6 @@ export function SessionPanel({ app, name }: { readonly app: AppController; reado
               key={rowKey(line)}
               app={app}
               line={line}
-              index={i}
               group={group}
               focused={i === at}
               tabbable={i === stop}
@@ -147,7 +149,6 @@ function rowKey(line: SessionLine): number {
 interface RowProps {
   readonly app: AppController;
   readonly line: SessionLine;
-  readonly index: number;
   /** Digit grouping, which changes how the result reads. */
   readonly group: boolean;
   /** The keyboard is on this line. */
@@ -158,15 +159,14 @@ interface RowProps {
 }
 
 /**
- * One session line. It draws again only when its line, place, grouping or focus changes, so a long session
- * commits quickly.
+ * One session line. It draws again only when its line, grouping or focus changes, not when its place does, so a
+ * long session commits quickly.
  */
 class SessionRow extends Component<RowProps> {
   override shouldComponentUpdate(next: RowProps): boolean {
     const p = this.props;
     return (
       next.line !== p.line ||
-      next.index !== p.index ||
       next.group !== p.group ||
       next.focused !== p.focused ||
       next.tabbable !== p.tabbable
@@ -174,11 +174,11 @@ class SessionRow extends Component<RowProps> {
   }
 
   override render() {
-    const { app, line, index, focused, tabbable, onMenu } = this.props;
+    const { app, line, focused, tabbable, onMenu } = this.props;
     const r = line.result;
     const value = r.kind === 'value' ? app.format(r.value) : null;
     return (
-      <li data-index={index}>
+      <li>
         <button
           type="button"
           class={r.kind === 'error' ? 'ab-session-line ab-session-error' : 'ab-session-line'}
@@ -194,7 +194,7 @@ class SessionRow extends Component<RowProps> {
             const box = e.currentTarget.getBoundingClientRect();
             const keyboard = e.clientX === 0 && e.clientY === 0;
             onMenu({
-              index,
+              index: app.session.peek().lines.indexOf(line),
               x: keyboard ? box.left : e.clientX,
               y: keyboard ? box.bottom : e.clientY,
               focused: app.sessionFocus.peek() === line,
