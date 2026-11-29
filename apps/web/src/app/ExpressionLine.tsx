@@ -29,7 +29,11 @@ export function ExpressionLine({ app }: { readonly app: AppController }) {
   return (
     <div class="ab-line">
       <div class="ab-line-mirror" aria-hidden="true">
-        {ghost.ans && <span class="ab-ghost">ans </span>}
+        {ghost.ans && (
+          <span class="ab-ghost" data-testid="ghost">
+            ans{' '}
+          </span>
+        )}
         {at === null || at >= text.length ? (
           <span class="ab-typed">{text}</span>
         ) : (
@@ -39,7 +43,11 @@ export function ExpressionLine({ app }: { readonly app: AppController }) {
             <span class="ab-typed">{text.slice(errorEnd)}</span>
           </>
         )}
-        {ghost.missingParens > 0 && <span class="ab-ghost">{')'.repeat(ghost.missingParens)}</span>}
+        {ghost.missingParens > 0 && (
+          <span class="ab-ghost" data-testid="ghost">
+            {')'.repeat(ghost.missingParens)}
+          </span>
+        )}
       </div>
       <input
         ref={input}

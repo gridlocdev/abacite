@@ -76,4 +76,4 @@ export function storedSession(page: Page, name: string): Promise<string | null> 
 }
 
 /** The status bar's notice. */
-export const notice = (page: Page) => page.locator('.ab-notice');
+export const notice = (page: Page) => page.getByTestId('notice');

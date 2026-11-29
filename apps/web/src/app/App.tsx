@@ -64,7 +64,10 @@ function StatusBar({
   const failed = current?.state.value === 'failed' ? current.name.value : null;
   return (
     <footer class="ab-status">
-      <div class={`ab-notice${notice?.tone === 'error' || (!notice && failed) ? ' ab-notice-error' : ''}`}>
+      <div
+        data-testid="notice"
+        class={`ab-notice${notice?.tone === 'error' || (!notice && failed) ? ' ab-notice-error' : ''}`}
+      >
         {!notice && failed !== null && current && (
           <>
             <span>Couldn’t save {failed}.</span>

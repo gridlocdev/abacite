@@ -74,7 +74,9 @@ export function Dialog(props: {
           }}
         >
           <h2 id={titleId}>{props.title}</h2>
-          <div class="ab-dialog-body">{props.children}</div>
+          <div class="ab-dialog-body" data-testid="dialog-body">
+            {props.children}
+          </div>
           {props.actions && <div class="ab-dialog-actions">{props.actions}</div>}
         </form>
       </div>

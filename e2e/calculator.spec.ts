@@ -28,7 +28,7 @@ test.describe('Expression line', () => {
   test('shows the result live as you type, and Enter commits it', async ({ page }) => {
     await page.keyboard.type('2*(3+4');
     await expect(display(page)).toHaveText('14');
-    await expect(page.locator('.ab-line-mirror .ab-ghost')).toHaveText(')');
+    await expect(page.getByTestId('ghost')).toHaveText(')');
     await page.keyboard.press('Enter');
     await expect(expression(page)).toHaveValue('');
     await expect(display(page)).toHaveText('14');
@@ -38,7 +38,7 @@ test.describe('Expression line', () => {
     await page.keyboard.type('10');
     await page.keyboard.press('Enter');
     await page.keyboard.type('*3');
-    await expect(page.locator('.ab-line-mirror .ab-ghost')).toHaveText('ans ');
+    await expect(page.getByTestId('ghost')).toHaveText('ans ');
     await expect(display(page)).toHaveText('30');
     await page.keyboard.press('Enter');
     // Enter on an empty line repeats the last operation.
@@ -130,21 +130,21 @@ test.describe('Keypads', () => {
   test('radians switch from the keypad and the shortcut', async ({ page }) => {
     await page.keyboard.press('ControlOrMeta+2');
     await key(page, 'Switch to radians').click();
-    await expect(page.locator('.ab-display-flags')).toContainText('RAD');
+    await expect(page.getByTitle('Angles are in radians')).toHaveText('RAD');
     await page.keyboard.type('cos(pi)');
     await expect(display(page)).toHaveText('-1');
     await page.keyboard.press('ControlOrMeta+Shift+KeyR');
-    await expect(page.locator('.ab-display-flags')).toContainText('DEG');
+    await expect(page.getByTitle('Angles are in degrees')).toHaveText('DEG');
   });
 });
 
 test.describe('Memory', () => {
   test('m+ adds the result, mr recalls it, mc clears it, and M shows while it is set', async ({ page }) => {
     await page.keyboard.press('ControlOrMeta+2');
-    const flags = page.locator('.ab-display-flags');
+    const flag = page.getByTitle('Memory is set');
     await page.keyboard.type('5*3');
     await key(page, 'Memory add').click();
-    await expect(flags).toContainText('M');
+    await expect(flag).toHaveText('M');
     await expect(session(page)).toBeHidden();
     await page.keyboard.type('2*');
     await key(page, 'Memory recall').click();
@@ -152,7 +152,7 @@ test.describe('Memory', () => {
     await expect(display(page)).toHaveText('30');
     await page.keyboard.press('Escape');
     await key(page, 'Memory clear').click();
-    await expect(flags).not.toContainText('M');
+    await expect(flag).toBeHidden();
     await page.keyboard.press('ControlOrMeta+T');
     await expect(session(page).getByRole('button')).toContainText(['5*3', 'mem = mem + 15', 'mem = 0']);
   });
@@ -180,7 +180,7 @@ test.describe('Classic entry', () => {
   }) => {
     await page.keyboard.press('ControlOrMeta+E');
     await expect(expression(page)).toBeHidden();
-    await expect(page.locator('.ab-display-flags')).toContainText('CLASSIC');
+    await expect(page.getByTitle(/^Classic entry/)).toHaveText('CLASSIC');
     await page.keyboard.type('2+3*');
     await expect(page.getByTestId('pending')).toHaveText('2 + 3 ×');
     await expect(display(page)).toHaveText('3');
@@ -670,7 +670,7 @@ test.describe('Accessibility', () => {
     await page.keyboard.press('ControlOrMeta+KeyT');
     await page.keyboard.type('2+2');
     await page.keyboard.press('Enter');
-    await expect(page.locator('.ab-live')).toHaveText('Result 4');
+    await expect(page.getByRole('status').filter({ hasText: 'Result' })).toHaveText('Result 4');
     const buttons = page.getByRole('button');
     expect(await buttons.count()).toBeGreaterThan(40);
     await expect(page.getByRole('button', { name: /\S/ })).toHaveCount(await buttons.count());

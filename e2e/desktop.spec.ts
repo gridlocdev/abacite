@@ -194,7 +194,7 @@ test.describe('Desktop and browser', () => {
       const window = await app.firstWindow();
       const errors = watchErrors(window);
       await firstStart(window);
-      await expect(window.locator('.ab-notice')).toContainText('Abacite 99.0.0 is available.');
+      await expect(window.getByTestId('notice')).toContainText('Abacite 99.0.0 is available.');
       await window.getByRole('link', { name: 'Download' }).click();
       await expect
         .poll(() =>
