@@ -490,6 +490,52 @@ test.describe('Commands and shortcuts', () => {
 });
 
 test.describe('Settings and appearance', () => {
+  test("form controls are drawn in the app's own style, not the browser's", async ({ page }) => {
+    await page.keyboard.press('ControlOrMeta+Comma');
+    const box = page
+      .getByRole('dialog', { name: 'Settings' })
+      .getByRole('checkbox', { name: /Group digits/ });
+    await expect(box).toBeChecked();
+    const looks = await box.evaluate((el) => {
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--ab-accent').trim();
+      const probe = document.createElement('div');
+      probe.style.color = accent;
+      document.body.append(probe);
+      const accentRgb = getComputedStyle(probe).color;
+      probe.remove();
+      const style = getComputedStyle(el);
+      return { appearance: style.appearance, background: style.backgroundColor, accentRgb };
+    });
+    expect(looks.appearance).toBe('none');
+    expect(looks.background).toBe(looks.accentRgb);
+    // A select in a field keeps room for its chevron on the right.
+    const select = await page.evaluate(() => {
+      const field = document.createElement('label');
+      field.className = 'ab-field';
+      const el = document.createElement('select');
+      el.append(new Option('A long option name that fills the field'));
+      field.append(el);
+      document.body.append(field);
+      const style = getComputedStyle(el);
+      const result = {
+        appearance: style.appearance,
+        padding: parseFloat(style.paddingRight),
+        image: style.backgroundImage,
+      };
+      field.remove();
+      return result;
+    });
+    expect(select.appearance).toBe('none');
+    expect(select.image).toContain('svg');
+    expect(select.padding).toBeGreaterThanOrEqual(28);
+    // Scrolling panels use the app's thin scrollbar.
+    const scrollbar = await page
+      .getByRole('dialog', { name: 'Settings' })
+      .locator('.ab-dialog-body')
+      .evaluate((el) => getComputedStyle(el).scrollbarWidth);
+    expect(scrollbar).toBe('thin');
+  });
+
   test('settings change the theme and are kept', async ({ page }) => {
     await page.keyboard.press('ControlOrMeta+Comma');
     const dialog = page.getByRole('dialog', { name: 'Settings' });

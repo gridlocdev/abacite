@@ -379,7 +379,61 @@ kbd {
 }
 .ab-field input[type='checkbox'] {
   justify-self: start;
+}
+/* A bordered field draws its focus ring over its own border, so it shows one ring, not a ring around a border. */
+.ab-field select:focus-visible,
+.ab-field input:not([type='checkbox']):focus-visible {
+  outline-offset: -1px;
+}
+/* A select keeps its native popup but draws its own chevron, with room for it on the right. */
+.ab-field select {
+  appearance: none;
+  padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8f97' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px;
+}
+
+/* Checkboxes: the app's own box and check in its colours, in both themes; still a native checkbox. */
+input[type='checkbox'] {
+  appearance: none;
+  flex: none;
+  display: inline-grid;
+  place-content: center;
+  width: 16px;
+  height: 16px;
   margin: 0;
+  border: 1px solid var(--ab-line-strong);
+  border-radius: 4px;
+  background: var(--ab-field);
+}
+input[type='checkbox']::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: var(--ab-accent-text);
+  clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 24%, 86% 10%, 38% 72%);
+  transform: scale(0);
+}
+input[type='checkbox']:checked {
+  border-color: var(--ab-accent);
+  background: var(--ab-accent);
+}
+input[type='checkbox']:checked::before {
+  transform: scale(1);
+}
+input:disabled,
+select:disabled {
+  opacity: 0.5;
+}
+
+/* Scrolling panels: a thin scrollbar in the app's line colour instead of the browser's own. */
+.ab-dialog-body,
+.ab-palette ul,
+.ab-session-lines {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ab-line-strong) transparent;
 }
 
 /* Command menu */

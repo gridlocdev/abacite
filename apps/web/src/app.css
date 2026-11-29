@@ -266,7 +266,6 @@
 .ab-session-lines {
   flex: 1;
   overflow-y: auto;
-  scrollbar-width: thin;
   margin: 0;
   padding: 4px 0;
   list-style: none;
