@@ -25,6 +25,16 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('Expression line', () => {
+  test('a pasted number loses its grouping commas', async ({ page }) => {
+    await expression(page).evaluate((el) => {
+      const data = new DataTransfer();
+      data.setData('text/plain', '1,234.5 + 1');
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    });
+    await expect(expression(page)).toHaveValue('1234.5 + 1');
+    await expect(display(page)).toHaveText('1,235.5');
+  });
+
   test('shows the result live as you type, and Enter commits it', async ({ page }) => {
     await page.keyboard.type('2*(3+4');
     await expect(display(page)).toHaveText('14');
@@ -219,6 +229,13 @@ test.describe('Session', () => {
     // A click inserts the line's result.
     await lines.first().getByRole('button').click();
     await expect(expression(page)).toHaveValue('8');
+    // ⌥-click (Alt-click) inserts the line's expression instead.
+    await page.keyboard.press('Escape');
+    await lines
+      .first()
+      .getByRole('button')
+      .click({ modifiers: ['Alt'] });
+    await expect(expression(page)).toHaveValue('5+3');
   });
 
   test('the panel button in the status bar shows and hides the session, and keeps the line focused', async ({
@@ -569,7 +586,7 @@ test.describe('Settings and appearance', () => {
     // Scrolling panels use the app's thin scrollbar.
     const scrollbar = await page
       .getByRole('dialog', { name: 'Settings' })
-      .locator('.ab-dialog-body')
+      .getByTestId('dialog-body')
       .evaluate((el) => getComputedStyle(el).scrollbarWidth);
     expect(scrollbar).toBe('thin');
   });

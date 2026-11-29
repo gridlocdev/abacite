@@ -128,6 +128,9 @@ test.describe('Desktop and browser', () => {
           'the keypad is remembered',
         ).toBeVisible();
         await expect(window.getByTestId('display'), 'the session is reopened').toHaveText('14');
+        // ⌘N (Ctrl+N) belongs to the app here, not to a browser: it starts an empty session.
+        await window.keyboard.press('ControlOrMeta+KeyN');
+        await expect(window.getByTestId('display'), 'a new, empty session').toHaveText('0');
         expect(errors).toEqual([]);
       } finally {
         await closeApp(again);
