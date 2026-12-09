@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryFolder } from '@abacite/ui';
+import { desktopPlatform } from '../src/index.ts';
 import { enter, makeFolderApp } from './helpers.ts';
 
 const files = (f: unknown) => (f as MemoryFolder).files;
@@ -103,5 +104,23 @@ describe('the File commands (PRD §8.2)', () => {
     catalog.run('app.settings');
     catalog.run('file.open');
     expect(app.dialog.value).toBe('conflict');
+  });
+});
+
+describe('the desktop default folder (PRD §8.2)', () => {
+  it('names the default folder the main process reports once it has asked', async () => {
+    const native = {
+      folderInfo: () =>
+        Promise.resolve({
+          folder: null,
+          missing: false,
+          defaultFolder: '/Users/x/Library/Mobile Documents/com~apple~CloudDocs/Abacite',
+          defaultLabel: 'iCloud Drive/Abacite',
+        }),
+    } as unknown as Parameters<typeof desktopPlatform>[0];
+    const platform = desktopPlatform(native);
+    expect(platform.defaultTitle).toBe('Use Documents/Abacite');
+    expect(await platform.first()).toEqual({ kind: 'first' });
+    expect(platform.defaultTitle).toBe('Use iCloud Drive/Abacite');
   });
 });

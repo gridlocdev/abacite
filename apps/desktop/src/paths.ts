@@ -33,6 +33,33 @@ export function dataPaths(env: NodeJS.ProcessEnv, headless = false, makeTemp?: (
   return { userData: null, temporary: false };
 }
 
+/** Where new session folders go by default, and how the UI names it. */
+export interface DefaultParent {
+  readonly folder: string;
+  /** `iCloud Drive` or `Documents`, for labels such as "Use iCloud Drive/Abacite". */
+  readonly label: 'iCloud Drive' | 'Documents';
+}
+
+export interface DefaultParentInput {
+  readonly platform: NodeJS.Platform;
+  readonly home: string;
+  readonly documents: string;
+  /** True when a check moved the app's files (a headless run or ABACITE_USER_DATA): never use the real iCloud Drive. */
+  readonly overridden: boolean;
+  readonly exists: (folder: string) => boolean;
+}
+
+/**
+ * The folder that holds the default session folder (PRD §8.2): the root of iCloud Drive on a Mac that has it
+ * turned on, otherwise Documents. A check's run always gets its own Documents folder.
+ */
+export function defaultParent(input: DefaultParentInput): DefaultParent {
+  const documents: DefaultParent = { folder: input.documents, label: 'Documents' };
+  if (input.overridden || input.platform !== 'darwin') return documents;
+  const icloud = path.join(input.home, 'Library', 'Mobile Documents', 'com~apple~CloudDocs');
+  return input.exists(icloud) ? { folder: icloud, label: 'iCloud Drive' } : documents;
+}
+
 /** Only our own page may use the bridge or be navigated to. */
 export function isAppUrl(url: string | undefined | null): boolean {
   return typeof url === 'string' && url.startsWith('app://abacite/');

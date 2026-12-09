@@ -19,9 +19,14 @@ export interface AbaciteNative {
   onCommand(fn: (id: string) => void): void;
   /** Resizes the window for a layout `from` CSS pixels wide becoming `to` wide: Scientific, the session (PRD §9.1). */
   resizeWindow(from: number, to: number): void;
-  /** The remembered session folder, whether it is there, and the default one (PRD §8.2). */
-  folderInfo(): Promise<{ folder: string | null; missing: boolean; defaultFolder: string }>;
-  /** Makes Documents/Abacite the session folder, creating it. */
+  /** The remembered session folder, whether it is there, the default one and its name (PRD §8.2). */
+  folderInfo(): Promise<{
+    folder: string | null;
+    missing: boolean;
+    defaultFolder: string;
+    defaultLabel: string;
+  }>;
+  /** Makes the default folder (iCloud Drive/Abacite, or Documents/Abacite) the session folder, creating it. */
   useDefaultFolder(): Promise<string>;
   /** Asks the user for a session folder; null when they cancel. */
   chooseFolder(): Promise<string | null>;

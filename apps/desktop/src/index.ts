@@ -7,11 +7,14 @@ export {
   appFile,
   appRequestFile,
   dataPaths,
+  defaultParent,
   HEADLESS_PREFIX,
   isAppUrl,
   isHeadless,
   removeStaleHeadlessProfiles,
   type DataPaths,
+  type DefaultParent,
+  type DefaultParentInput,
 } from './paths.ts';
 export {
   loadSavedWindow,

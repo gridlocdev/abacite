@@ -27,7 +27,10 @@ async function closeApp(app: ElectronApplication): Promise<void> {
   await expect.poll(() => alive(pid), { message: 'no Electron process is left running' }).toBe(false);
 }
 
-/** A first start on a fresh profile asks where to keep sessions: take Documents/Abacite (inside the profile). */
+/**
+ * A first start on a fresh profile asks where to keep sessions: take Documents/Abacite (inside the profile). A
+ * check's run never offers the real iCloud Drive.
+ */
 async function firstStart(window: Page): Promise<void> {
   const question = window.getByRole('dialog', { name: 'Where should Abacite keep sessions?' });
   await question.getByRole('button', { name: 'Use Documents/Abacite' }).click();

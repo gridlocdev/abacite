@@ -43,11 +43,13 @@ export async function folderExists(folder: string): Promise<boolean> {
   }
 }
 
-/** What the page learns at start: the remembered folder, whether it is there, and the default. */
+/** What the page learns at start: the remembered folder, whether it is there, and the default and its name. */
 export interface FolderInfo {
   readonly folder: string | null;
   readonly missing: boolean;
   readonly defaultFolder: string;
+  /** How the UI names the default folder: `iCloud Drive/Abacite` or `Documents/Abacite`. */
+  readonly defaultLabel: string;
 }
 
 /** A folder call's answer. Errors are values, since Electron rewrites the message of a thrown one. */

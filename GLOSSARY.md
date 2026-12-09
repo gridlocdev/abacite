@@ -38,7 +38,7 @@ Abacite is a calculator with exact decimal arithmetic. These are the words it us
 
 **Session file**: A plain text `.txt` file holding one **session**, one **session line** per line with its result as a comment (`2 * 3  # = 6`). Named for when it was made, such as `2026-11-19 at 2.05 PM`, until you rename it.
 
-**Session folder**: The folder that holds the **session files**: Documents/Abacite or one you choose on desktop, or the browser's own storage. _Avoid_: library, notebook, workspace
+**Session folder**: The folder that holds the **session files**: iCloud Drive/Abacite (Documents/Abacite without iCloud Drive) or one you choose on desktop, or the browser's own storage. _Avoid_: library, notebook, workspace
 
 **Trash**: Where a deleted **session** goes, `.abacite/trash/` in the **session folder**, until **Open Trash…** restores it. _Avoid_: recycle bin
 

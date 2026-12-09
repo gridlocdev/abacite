@@ -57,7 +57,7 @@ export interface FolderPlatform {
   readonly openWhilePicking: boolean;
   /** Asks the user for a folder; null when they cancel. */
   choose(): Promise<OpenedFolder | null>;
-  /** The folder dialog's first answer: Documents/Abacite, or the browser's own storage. */
+  /** The folder dialog's first answer: iCloud Drive/Abacite (or Documents/Abacite), or the browser's own storage. */
   readonly defaultTitle: string;
   /** `remember`: the browser forgets a folder it picked, so the next visit starts in its own storage too. */
   useDefault(remember: boolean): Promise<OpenedFolder>;
@@ -198,9 +198,12 @@ export function desktopPlatform(native: AbaciteNative): FolderPlatform {
     folder: new NativeFolder((op, args) => native.folder(op, args), baseName(path)),
     key: path,
   });
+  // Documents until the main process says whether iCloud Drive is there; `first` runs before the question shows.
+  let defaultTitle = 'Use Documents/Abacite';
   return {
     async first() {
       const info = await native.folderInfo();
+      defaultTitle = `Use ${info.defaultLabel}`;
       if (info.folder === null) return { kind: 'first' };
       return info.missing ? { kind: 'missing', folder: info.folder } : opened(info.folder);
     },
@@ -211,7 +214,9 @@ export function desktopPlatform(native: AbaciteNative): FolderPlatform {
       const path = await native.chooseFolder();
       return path === null ? null : opened(path);
     },
-    defaultTitle: 'Use Documents/Abacite',
+    get defaultTitle() {
+      return defaultTitle;
+    },
     async useDefault() {
       return opened(await native.useDefaultFolder());
     },
