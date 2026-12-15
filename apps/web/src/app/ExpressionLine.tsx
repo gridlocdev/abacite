@@ -15,7 +15,8 @@ export function ExpressionLine({ app }: { readonly app: AppController }) {
 
   // The controller's text and selection win over the field's (a keypad key changed them).
   useFieldValue(input, line.text, line.start, line.end);
-  // Focus comes back to the line when a dialog closes and has nowhere else to go.
+  // The line takes focus on start, and when a dialog closes and has nowhere else to give it. No `autofocus` in the
+  // markup: WebKit applies it late and would take the keyboard out of a dialog opened meanwhile.
   useFocusWhen(input, dialog === null);
   useFieldSelection(input, app.select);
   useTakeBackFocus(input, () => app.dialog.peek() === null);
@@ -58,7 +59,6 @@ export function ExpressionLine({ app }: { readonly app: AppController }) {
         autocomplete="off"
         autocapitalize="off"
         spellcheck={false}
-        autofocus
         onInput={(e) => {
           const el = e.currentTarget;
           app.setLine({

@@ -1,5 +1,5 @@
 import type { SessionLine } from '@abacite/core';
-import { Icon, nextFrame, rovingStep, useRovingFocus, useScrollToEnd } from '@abacite/ui';
+import { Icon, nextFrame, rovingStep, useFocusLost, useRovingFocus, useScrollToEnd } from '@abacite/ui';
 import { Component } from 'preact';
 import { useCallback, useRef, useState } from 'preact/hooks';
 import type { AppController } from './controller.ts';
@@ -33,6 +33,11 @@ export function SessionPanel({ app, name }: { readonly app: AppController; reado
     at >= 0 ? focused : null,
     () => list.current?.querySelectorAll<HTMLElement>('.ab-session-line')[at],
   );
+  // Undo or redo took the line from under the keyboard: it moves to the same line in the new session, or the one
+  // in its place. `onFocusOut` below does the same where the browser reports it.
+  useFocusLost(focused !== null && at < 0, () => {
+    if (focused) app.sessionFocus.value = sameLine(lines, focused, lastAt.current);
+  });
   // A menu opened from the keyboard gives the keyboard back to its line, or to the line in its place if it was deleted.
   const restore = useCallback(
     (place: SessionMenuPlace, previous: HTMLElement | null) => {

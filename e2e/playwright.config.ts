@@ -21,6 +21,15 @@ export default defineConfig({
   },
   projects: [
     { name: 'web', testIgnore: /desktop\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+    // The desktop app's engine on macOS (WKWebView) and Linux (WebKitGTK).
+    // Playwright's WebKit has no private file storage, where the browser keeps sessions; the desktop app uses real
+    // files, which the desktop project checks.
+    {
+      name: 'webkit',
+      testIgnore: /desktop\.spec\.ts/,
+      grepInvert: /@browser-storage/,
+      use: { ...devices['Desktop Safari'] },
+    },
     { name: 'desktop', testMatch: /desktop\.spec\.ts/ },
   ],
   webServer: {

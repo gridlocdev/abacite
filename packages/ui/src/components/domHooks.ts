@@ -49,6 +49,12 @@ export function useFocusWhen(ref: RefObject<HTMLElement | null>, when: boolean):
   }, [ref, when]);
 }
 
+/** True when text in `el` can't be selected. WebKit still names the property with its prefix. */
+function isUnselectable(el: Element): boolean {
+  const style = getComputedStyle(el);
+  return (style.userSelect || style.getPropertyValue('-webkit-user-select')) === 'none';
+}
+
 /**
  * Takes focus back to the element when a click on empty space leaves focus nowhere. It waits for the pointer to
  * come up, and leaves focus alone while text is selected, so dragging over a result selects it to copy.
@@ -70,8 +76,9 @@ export function useTakeBackFocus(ref: RefObject<HTMLElement | null>, allowed: ()
       held = true;
       // A click on something that can't be selected drops the selection, as in a native app; the page
       // only does that itself for selectable text.
+      // Not while the field has the keyboard: in WebKit the field's caret is the page's selection too.
       const target = e.target instanceof Element ? e.target : null;
-      if (target && getComputedStyle(target).userSelect === 'none')
+      if (target && document.activeElement !== ref.current && isUnselectable(target))
         document.getSelection()?.removeAllRanges();
     };
     const up = () => {
@@ -163,6 +170,18 @@ export function useKeyProbe(onKey: (e: KeyboardEvent) => void): {
       );
     },
   };
+}
+
+/**
+ * Calls `recover` when the item the keyboard was on is gone (`gone`) and the keyboard is nowhere. Chromium says
+ * so with a `focusout` as it removes the item; WebKit and Firefox say nothing.
+ */
+export function useFocusLost(gone: boolean, recover: () => void): void {
+  const run = useRef(recover);
+  run.current = recover;
+  useLayoutEffect(() => {
+    if (gone && document.activeElement === document.body) run.current();
+  }, [gone]);
 }
 
 /**

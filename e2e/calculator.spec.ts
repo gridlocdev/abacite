@@ -294,18 +294,22 @@ test.describe('Session', () => {
 test.describe('Session files', () => {
   const sessionName = (page: Page) => session(page).getByRole('heading').getByRole('button');
 
-  test('each change is saved in the browser and is there after a reload', async ({ page }) => {
-    await page.keyboard.press('ControlOrMeta+KeyT');
-    await expect(sessionName(page)).toHaveText(FIRST_SESSION);
-    await expect(page.getByText('Stored in this browser')).toBeVisible();
-    await page.keyboard.type('1+2');
-    await page.keyboard.press('Enter');
-    await expect(session(page).getByRole('listitem')).toHaveText([/1\+2\s*3/]);
-    await expect.poll(() => storedSession(page, FIRST_SESSION)).toBe('1+2  # = 3\n');
-    await page.reload();
-    await waitForApp(page);
-    await expect(session(page).getByRole('listitem')).toHaveText([/1\+2\s*3/]);
-  });
+  test(
+    'each change is saved in the browser and is there after a reload',
+    { tag: '@browser-storage' },
+    async ({ page }) => {
+      await page.keyboard.press('ControlOrMeta+KeyT');
+      await expect(sessionName(page)).toHaveText(FIRST_SESSION);
+      await expect(page.getByText('Stored in this browser')).toBeVisible();
+      await page.keyboard.type('1+2');
+      await page.keyboard.press('Enter');
+      await expect(session(page).getByRole('listitem')).toHaveText([/1\+2\s*3/]);
+      await expect.poll(() => storedSession(page, FIRST_SESSION)).toBe('1+2  # = 3\n');
+      await page.reload();
+      await waitForApp(page);
+      await expect(session(page).getByRole('listitem')).toHaveText([/1\+2\s*3/]);
+    },
+  );
 
   test('without showDirectoryPicker, a folder picked with the file input opens read-only', async ({
     page,
@@ -350,54 +354,58 @@ test.describe('Session files', () => {
     }
   });
 
-  test('committing a line stays quick with a full session of 10,000 lines', async ({ page }) => {
-    await page.evaluate(
-      async ({ name, text }) => {
-        const sessions = await (
-          await navigator.storage.getDirectory()
-        ).getDirectoryHandle('tapes', { create: true });
-        const file = await (await sessions.getFileHandle(`${name}.txt`, { create: true })).createWritable();
-        await file.write(text);
-        await file.close();
-      },
-      { name: FIRST_SESSION, text: Array.from({ length: 10_000 }, (_, i) => `${i}+1`).join('\n') },
-    );
-    await page.reload();
-    await waitForApp(page);
-    await page.keyboard.press('ControlOrMeta+KeyT');
-    await expect(session(page).getByRole('listitem')).toHaveCount(10_000);
-    // Each commit drops the oldest line, so every row's place shifts: rows must not draw again for that.
-    // The time from Enter to the next painted frame, 9 times, and how many list nodes each commit changes.
-    const { times, changes } = await session(page)
-      .getByRole('list')
-      .evaluate(async (list) => {
-        const line = document.querySelector<HTMLInputElement>('[data-ab-line]');
-        if (!line) throw new Error('no expression line');
-        const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
-        let changed = 0;
-        new MutationObserver((records) => {
-          for (const r of records)
-            changed += r.type === 'childList' ? r.addedNodes.length + r.removedNodes.length : 1;
-        }).observe(list, { subtree: true, childList: true, characterData: true, attributes: true });
-        const out: number[] = [];
-        for (let i = 0; i < 9; i++) {
-          line.value = String(i);
-          line.dispatchEvent(new InputEvent('input', { bubbles: true }));
-          await frame();
-          const start = performance.now();
-          line.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
-          await frame();
-          out.push(performance.now() - start);
-        }
-        return { times: out.sort((a, b) => a - b), changes: changed / 9 };
-      });
-    await expect(session(page).getByRole('listitem').last()).toHaveText(/^8\s*8$/);
-    // One row in, one row out and the Tab stop moving; redrawing every row changed 10,000.
-    expect(changes).toBeLessThanOrEqual(4);
-    // The fastest of 9, because other work on the machine only ever adds time; about 30 ms here. The count above,
-    // not this budget, is what catches rows drawing again.
-    expect(times[0]).toBeLessThan(55);
-  });
+  test(
+    'committing a line stays quick with a full session of 10,000 lines',
+    { tag: '@browser-storage' },
+    async ({ page }) => {
+      await page.evaluate(
+        async ({ name, text }) => {
+          const sessions = await (
+            await navigator.storage.getDirectory()
+          ).getDirectoryHandle('tapes', { create: true });
+          const file = await (await sessions.getFileHandle(`${name}.txt`, { create: true })).createWritable();
+          await file.write(text);
+          await file.close();
+        },
+        { name: FIRST_SESSION, text: Array.from({ length: 10_000 }, (_, i) => `${i}+1`).join('\n') },
+      );
+      await page.reload();
+      await waitForApp(page);
+      await page.keyboard.press('ControlOrMeta+KeyT');
+      await expect(session(page).getByRole('listitem')).toHaveCount(10_000);
+      // Each commit drops the oldest line, so every row's place shifts: rows must not draw again for that.
+      // The time from Enter to the next painted frame, 9 times, and how many list nodes each commit changes.
+      const { times, changes } = await session(page)
+        .getByRole('list')
+        .evaluate(async (list) => {
+          const line = document.querySelector<HTMLInputElement>('[data-ab-line]');
+          if (!line) throw new Error('no expression line');
+          const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+          let changed = 0;
+          new MutationObserver((records) => {
+            for (const r of records)
+              changed += r.type === 'childList' ? r.addedNodes.length + r.removedNodes.length : 1;
+          }).observe(list, { subtree: true, childList: true, characterData: true, attributes: true });
+          const out: number[] = [];
+          for (let i = 0; i < 9; i++) {
+            line.value = String(i);
+            line.dispatchEvent(new InputEvent('input', { bubbles: true }));
+            await frame();
+            const start = performance.now();
+            line.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
+            await frame();
+            out.push(performance.now() - start);
+          }
+          return { times: out.sort((a, b) => a - b), changes: changed / 9 };
+        });
+      await expect(session(page).getByRole('listitem').last()).toHaveText(/^8\s*8$/);
+      // One row in, one row out and the Tab stop moving; redrawing every row changed 10,000.
+      expect(changes).toBeLessThanOrEqual(4);
+      // The fastest of 9, because other work on the machine only ever adds time; about 30 ms here. The count above,
+      // not this budget, is what catches rows drawing again.
+      expect(times[0]).toBeLessThan(55);
+    },
+  );
 
   test('new, rename, delete with Undo, restore from the trash, and switch sessions', async ({ page }) => {
     await page.keyboard.press('ControlOrMeta+KeyT');

@@ -56,6 +56,7 @@ export {
   useKeyProbe,
   useTakeBackFocus,
   usePopupFocus,
+  useFocusLost,
   useRovingFocus,
   useScrollToEnd,
 } from './components/domHooks.ts';
