@@ -27,7 +27,7 @@ tauri-plugin-single-instance = "=2.5.5"
 block2 = "0.6"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSButton", "NSControl", "NSEvent", "NSGraphicsContext", "NSView", "NSWindow", "NSResponder", "NSImage", "NSBitmapImageRep", "NSImageRep"] }
-objc2-foundation = { version = "0.3", features = ["NSData", "NSDate", "NSDictionary", "NSError", "NSGeometry", "NSRunLoop", "NSString"] }
+objc2-foundation = { version = "0.3", features = ["NSData", "NSDate", "NSDictionary", "NSError", "NSGeometry", "NSRunLoop", "NSString", "NSUserDefaults", "NSValue"] }
 objc2-web-kit = { version = "0.3", features = ["WKWebView", "WKSnapshotConfiguration"] }
 
 # Small and quick to start: one code unit, link-time optimisation, no symbols.

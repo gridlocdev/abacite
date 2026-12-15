@@ -160,8 +160,33 @@ fn is_own_page(url: &tauri::Url) -> bool {
     url.scheme() == "tauri" || (cfg!(windows) && url.host_str() == Some("tauri.localhost"))
 }
 
+/// Text fields underline misspelled words and change nothing by themselves, as in a browser. The web view would
+/// otherwise follow the system's keyboard settings: no underlines, but straight quotes and words changed while typing.
+/// These are defaults for this run, so a choice made in the Edit or right-click menu still wins.
+#[cfg(target_os = "macos")]
+fn spell_as_a_browser_does() {
+    use objc2_foundation::{NSDictionary, NSNumber, NSString, NSUserDefaults, ns_string};
+
+    let on = [ns_string!("WebContinuousSpellCheckingEnabled")];
+    let off = [
+        ns_string!("WebAutomaticSpellingCorrectionEnabled"),
+        ns_string!("WebAutomaticQuoteSubstitutionEnabled"),
+        ns_string!("WebAutomaticDashSubstitutionEnabled"),
+        ns_string!("WebAutomaticTextReplacementEnabled"),
+    ];
+    let names: Vec<&NSString> = on.iter().chain(&off).copied().collect();
+    let values: Vec<_> = names.iter().map(|name| NSNumber::new_bool(on.contains(name))).collect();
+    let defaults = NSDictionary::from_retained_objects(&names, &values);
+    // SAFETY: every value is a number, which a defaults domain may hold.
+    unsafe {
+        let _: () = objc2::msg_send![&*NSUserDefaults::standardUserDefaults(), registerDefaults: &*defaults];
+    }
+}
+
 /// Makes the window. It stays hidden until the page has loaded, so nobody sees it empty.
 pub fn create(app: &AppHandle, imported: &BTreeMap<String, String>) -> tauri::Result<WebviewWindow> {
+    #[cfg(target_os = "macos")]
+    spell_as_a_browser_does();
     let desktop = app.state::<Desktop>();
     let headless = desktop.headless;
     let saved = *lock(&desktop.window.last);
@@ -381,4 +406,27 @@ pub fn run_events(time: Duration) {
     let until = NSDate::dateWithTimeIntervalSinceNow(time.as_secs_f64());
     // SAFETY: the mode is a constant of the system's.
     NSRunLoop::mainRunLoop().runMode_beforeDate(unsafe { NSDefaultRunLoopMode }, &until);
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod typing_tests {
+    use super::*;
+    use objc2_foundation::{NSUserDefaults, ns_string};
+
+    #[test]
+    fn nothing_typed_is_changed_by_the_system() {
+        spell_as_a_browser_does();
+        let defaults = NSUserDefaults::standardUserDefaults();
+        assert!(defaults.boolForKey(ns_string!("WebContinuousSpellCheckingEnabled")));
+        // Registered, not merely absent: without a value the web view follows the system's keyboard settings.
+        for name in [
+            ns_string!("WebAutomaticSpellingCorrectionEnabled"),
+            ns_string!("WebAutomaticQuoteSubstitutionEnabled"),
+            ns_string!("WebAutomaticDashSubstitutionEnabled"),
+            ns_string!("WebAutomaticTextReplacementEnabled"),
+        ] {
+            assert!(defaults.objectForKey(name).is_some(), "{name} has no value");
+            assert!(!defaults.boolForKey(name), "{name} is on");
+        }
+    }
 }
