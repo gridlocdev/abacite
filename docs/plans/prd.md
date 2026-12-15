@@ -1,6 +1,6 @@
 # Abacite — product requirements
 
-Abacite is a calculator for one person, replacing the macOS Calculator. It runs as a desktop app (Electron), in the browser, and as an `abacite` command line, all on the same engine. Code cites this document as `PRD §n`.
+Abacite is a calculator for one person, replacing the macOS Calculator. It runs as a desktop app (Tauri), in the browser, and as an `abacite` command line, all on the same engine. Code cites this document as `PRD §n`.
 
 ## §1 Goals
 
@@ -239,7 +239,7 @@ In the browser, a change in one tab reaches the other open tabs at once. Each ta
 
 ## §12 Desktop
 
-- Electron, with the web build inside. Native menu bar from the command catalog. One window. Closing the window quits on every platform.
+- Tauri, with the web build inside, shown by the system's web view (WebKit on macOS and Linux, WebView2 on Windows). On its first start it takes over the settings the Electron versions (1.1.0 and earlier) kept. Native menu bar from the command catalog. One window. Closing the window quits on every platform.
 - On macOS the window has no title bar: the traffic lights sit in the app's own top row, which drags the window, and the window is translucent behind the app. Full screen drops the room kept for the lights. Windows and Linux keep their own frame and menu bar.
 - It looks and acts like a desktop app, in the browser too: the arrow cursor over controls, text selection only in text fields and the result, and no page bounce when scrolling.
 - `ABACITE_HEADLESS=1` runs with no visible window, for checks.

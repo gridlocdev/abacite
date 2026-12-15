@@ -198,7 +198,7 @@ export function desktopPlatform(native: AbaciteNative): FolderPlatform {
     folder: new NativeFolder((op, args) => native.folder(op, args), baseName(path)),
     key: path,
   });
-  // Documents until the main process says whether iCloud Drive is there; `first` runs before the question shows.
+  // Documents until the desktop app says whether iCloud Drive is there; `first` runs before the question shows.
   let defaultTitle = 'Use Documents/Abacite';
   return {
     async first() {

@@ -108,7 +108,7 @@ describe('the File commands (PRD §8.2)', () => {
 });
 
 describe('the desktop default folder (PRD §8.2)', () => {
-  it('names the default folder the main process reports once it has asked', async () => {
+  it('names the default folder the desktop app reports once it has asked', async () => {
     const native = {
       folderInfo: () =>
         Promise.resolve({

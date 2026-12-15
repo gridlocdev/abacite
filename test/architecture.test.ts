@@ -25,7 +25,6 @@ const LAYERS: Record<string, readonly string[]> = {
   'packages/ui': ['packages/core'],
   'apps/web': ['packages/ui', 'packages/core'],
   'apps/cli': ['packages/core'],
-  'apps/desktop': ['packages/core'],
   // The browser scenarios: tests only, which import the parts above freely.
   e2e: [],
 };

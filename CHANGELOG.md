@@ -4,8 +4,15 @@
 
 ### Improvements
 
+- **A much smaller desktop app that uses less memory.** The Mac app is about 5 MB instead of 258 MB and takes less than half the memory, because it uses the system's web view instead of bringing its own browser. Your sessions, settings and window position carry over. It needs macOS 13 or later.
 - **Sessions go to iCloud Drive by default on a Mac.** On first start the desktop app offers **Use iCloud Drive/Abacite**, a folder at the top of iCloud Drive, when iCloud Drive is on. Windows, Linux and a Mac without iCloud Drive still offer Documents/Abacite. Export Session… starts in the same place. A folder you already chose stays as it is.
 - **⌘↩ runs a window's main button.** In any window, **⌘↩** (Ctrl+Enter on Windows and Linux) does what its main button does, such as **Done** in Settings, **Rename**, **Restore** or **Allow**, wherever the focus is.
+
+### Bugs fixed
+
+- **Safari: keypad keys and memory keys go where the cursor is.** A click on a key could put its text at the wrong place in the line.
+- **Safari and Firefox: undo keeps the keyboard in the session list.** Undoing a deleted line could leave the keyboard nowhere.
+- **Safari: a window opened right after the app starts keeps the keyboard.**
 
 ## 1.1.0
 

@@ -1,4 +1,4 @@
-/** What the desktop app's preload script puts on `window.abaciteNative` (PRD §12). */
+/** What the desktop app (src-tauri/src/bridge.js) puts on `window.abaciteNative` (PRD §12). */
 import type { NativeMenuItem, NativeReply } from '@abacite/ui';
 
 /** A newer published release: its version and its page. */

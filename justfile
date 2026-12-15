@@ -16,14 +16,14 @@ run-web:
 
 # Desktop app in dev mode (builds the web client first).
 [group('run')]
-run-desktop: build-desktop
+run-desktop: build-web
     pnpm --filter @abacite/desktop start
 
-# Desktop app with no window or Dock icon, on a throwaway profile in ./.headless-data, with DevTools on port 9338.
+# Desktop app with no window or Dock icon, on a throwaway profile in ./.headless-data. It answers requests on stdin (docs/development.md).
 [group('run')]
 run-desktop-headless dir=(justfile_directory() / ".headless-data"): build-desktop
     mkdir -p "{{ dir }}"
-    cd apps/desktop && ABACITE_USER_DATA="{{ dir }}" pnpm exec electron out/main.js --headless --remote-debugging-port=9338
+    ABACITE_USER_DATA="{{ dir }}" apps/desktop/src-tauri/target/debug/abacite --headless
 
 # The built web client, as a static site (http://localhost:4173).
 [group('run')]
@@ -49,17 +49,17 @@ build:
 build-web:
     pnpm --filter @abacite/web build
 
-# Build the desktop app's main process and copy the web client into apps/desktop/out.
+# Build the desktop app for testing, with the web client inside (a debug build, not packaged).
 [group('build')]
 build-desktop: build-web
-    pnpm --filter @abacite/desktop build
+    pnpm --filter @abacite/desktop build:debug
 
 # Package the desktop app for this OS into apps/desktop/release (.dmg and .zip on macOS).
 [group('build')]
 package-desktop: build-web
     pnpm --filter @abacite/desktop package
 
-# Package an unpacked app only (faster; for local testing).
+# Package the .app only (macOS, faster; for local testing).
 [group('build')]
 package-desktop-dir: build-web
     pnpm --filter @abacite/desktop package --dir
@@ -119,7 +119,7 @@ icons:
 
 # ── Quality ───────────────────────────────────────────────────────────────
 
-# Everything CI checks: format, lint, typecheck, tests, build.
+# Everything CI checks: format, lint, typecheck, tests, build, and the desktop app's Rust code.
 [group('quality')]
 check:
     pnpm check
@@ -148,6 +148,7 @@ typecheck:
 [group('quality')]
 fmt:
     pnpm format
+    cd apps/desktop/src-tauri && cargo fmt
 
 # Check formatting without changing anything.
 [group('quality')]
@@ -171,7 +172,13 @@ fuzz runs="500":
 e2e *args: build-web
     pnpm exec playwright test -c e2e/playwright.config.ts --project=web "$@"
 
-# Desktop smoke test: the built Electron app, headless, with a throwaway profile.
+# The same scenarios on WebKit, the engine of the desktop app on macOS and Linux.
+[group('quality')]
+[positional-arguments]
+e2e-webkit *args: build-web
+    pnpm exec playwright test -c e2e/playwright.config.ts --project=webkit "$@"
+
+# Desktop checks: the built app, headless, with a throwaway profile.
 [group('quality')]
 e2e-desktop: build-desktop
     pnpm exec playwright test -c e2e/playwright.config.ts --project=desktop
@@ -187,7 +194,7 @@ setup:
 # Remove build output.
 [group('housekeeping')]
 clean:
-    rm -rf apps/web/dist apps/desktop/out "{{ release }}" .headless-data .e2e-results .e2e-report .types-e2e .types-test
+    rm -rf apps/web/dist apps/desktop/src-tauri/target "{{ release }}" .headless-data .e2e-results .e2e-report .types-e2e .types-test
     find . -name '*.tsbuildinfo' -not -path '*/node_modules/*' -delete
 
 # Remove build output and every node_modules (run `just setup` after).

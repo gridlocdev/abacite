@@ -18,7 +18,7 @@ folderContract('file handle', () =>
   ),
 );
 
-/** The desktop bridge, answered by a memory folder as the main process would answer. */
+/** The desktop bridge, answered by a memory folder as the app would answer. */
 folderContract('desktop', () => {
   const disk = new MemoryFolder('disk');
   const call = async (op: string, args: readonly unknown[]): Promise<NativeReply> => {

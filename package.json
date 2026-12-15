@@ -2,7 +2,7 @@
   "name": "abacite",
   "private": true,
   "type": "module",
-  "description": "Abacite — a calculator with exact decimal arithmetic and a session, for the desktop (Electron), the browser and the command line.",
+  "description": "Abacite — a calculator with exact decimal arithmetic and a session, for the desktop (Tauri), the browser and the command line.",
   "license": "MIT",
   "engines": {
     "node": ">=22.18"
@@ -15,7 +15,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "build": "pnpm -r --filter './apps/*' run build",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm --filter @abacite/desktop check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

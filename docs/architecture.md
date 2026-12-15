@@ -1,6 +1,6 @@
 # Architecture
 
-Abacite is one TypeScript code base with two hosts and a CLI. The browser and the Electron app run the same UI, and the `abacite` command runs the same engine.
+Abacite is one TypeScript code base with two hosts and a CLI. The browser and the desktop app run the same UI, and the `abacite` command runs the same engine.
 
 ```
      ┌──────────────── apps/web (Preact + signals, one Vite build) ────────────────┐
@@ -54,7 +54,14 @@ Abacite is one TypeScript code base with two hosts and a CLI. The browser and th
 
 ## Desktop (`apps/desktop`)
 
-The Electron main process loads the built web client from `app://abacite/` in a sandboxed renderer with context isolation. It serves no other app:// host, keeps every frame on those pages, and grants the page one permission, writing to the clipboard. The preload script exposes `abaciteNative`: the version, the menu bar, menu commands and a request to resize the window when the Scientific keypad or the session is shown or hidden. The main process keeps the window's place and size (`windowState.ts`, saved atomically). For automated checks, `--headless` (or `ABACITE_HEADLESS=1`) renders offscreen and muted, with no window or Dock icon, on a fresh profile in the system's temporary folder unless `ABACITE_USER_DATA` names one. It puts nothing on the screen: the right-click menu and links to open are recorded in `globalThis.abaciteHeadless` instead, and an uncaught exception or unhandled promise rejection in the main process is written to stderr and exits the app with code 1 rather than showing Electron's error dialog. `headlessStart.ts` sets this up as the first import of `main.ts`, before any other module runs.
+The desktop app is a small Rust program ([Tauri](https://tauri.app)) that shows the built web client in the system's web view: WebKit on macOS and Linux, WebView2 on Windows. The web client is compiled into it, and the page can't leave it; links open in the browser. The code is in `apps/desktop/src-tauri/src`:
+
+- `bridge.js` runs in the page before its own scripts and exposes `abaciteNative`: the version, the menu bar, menu commands, the session folder, and a request to resize the window when the Scientific keypad or the session is shown or hidden. The page has no Tauri capabilities, so the commands in `main.rs` behind this bridge are all it can reach. The bridge also makes the top row drag the window, where styles mark it with `--app-region`.
+- `window.rs` and `window_state.rs` make the window and keep its place, size and zoom (saved atomically). `menu.rs` builds the menu bar the page sends. `session_folder.rs` reads and writes the session folder. `updates.rs` asks GitHub for the newest release.
+- `electron_import.rs` takes over the settings that versions 1.1.0 and earlier kept in Chromium's storage, once.
+- Closing the window asks the page to keep a snapshot of unsaved work and lets a save under way finish. Quit from the Dock or at log-out skips this, so a snapshot can then be up to 30 s old.
+
+For automated checks, `--headless` (or `ABACITE_HEADLESS=1`) runs with no window or Dock icon, on a fresh profile in the system's temporary folder unless `ABACITE_USER_DATA` names one. It puts nothing on the screen: dialogs and links to open are recorded instead. In a debug build such a run also answers requests on stdin (`checks.rs`): scripts for the page, menu clicks, mouse clicks, the window's state and pictures of the page. `e2e/desktopApp.ts` drives it, because Playwright can't attach to the system's web view. A hidden window draws no animation frames, so the page gets them from a timer there.
 
 ## CLI (`apps/cli`)
 
@@ -64,4 +71,4 @@ The Electron main process loads the built web client from `app://abacite/` in a 
 
 - Unit tests sit in each package's `test/` folder and run with Vitest. `packages/core/test/reference.ts` holds function values from an independent high-precision source; `randomArithmetic.test.ts` checks random sums, products, quotients and remainders against exact fractions.
 - `test/architecture.test.ts` checks the layering rules, and `test/features.test.ts` checks that every section of `docs/features.md` has a scenario.
-- `e2e/` holds Playwright scenarios against the built web client and a headless desktop smoke test.
+- `e2e/` holds Playwright scenarios against the built web client, in Chromium and WebKit, and checks of the headless desktop app.

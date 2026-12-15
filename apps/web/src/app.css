@@ -172,6 +172,7 @@
     filter 0.08s,
     transform 0.08s;
   user-select: none;
+  -webkit-user-select: none;
 }
 .ab-key:hover {
   filter: brightness(var(--ab-key-hover));
@@ -453,7 +454,8 @@
 
 /*
  * macOS desktop app: no title bar. A 44 px row at the top holds the traffic lights and drags the window; the
- * window is translucent behind the page, so the panels let the desktop through a little.
+ * window is translucent behind the page, so the panels let the desktop through a little. `--app-region` marks
+ * more places that drag the window, and the controls that don't (apps/desktop/src-tauri/src/bridge.js).
  */
 html.ab-unified {
   --ab-titlebar: 44px;
@@ -477,14 +479,13 @@ html.ab-unified .ab-calc::before {
   position: absolute;
   inset: 0 0 auto;
   height: var(--ab-titlebar);
-  -webkit-app-region: drag;
 }
 html.ab-unified .ab-session-head {
   min-height: max(44px, var(--ab-titlebar));
-  -webkit-app-region: drag;
+  --app-region: drag;
 }
 html.ab-unified :is(button, input, select, textarea, a, [role='menu'], [role='dialog']) {
-  -webkit-app-region: no-drag;
+  --app-region: no-drag;
 }
 @media (max-width: 639px) {
   /* The session over the keypad starts below the top row, clear of the traffic lights. */
