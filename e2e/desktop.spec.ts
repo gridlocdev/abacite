@@ -125,6 +125,8 @@ test.describe('Desktop and browser', () => {
         readdirSync(folder).find((n) => n.endsWith('.txt'))!,
       );
       await expect.poll(() => readFileSync(file, 'utf8')).toBe('1+1  # = 2\n');
+      // The save's lock file goes last; in a folder that refuses changes it would stay and block the next save.
+      await expect.poll(() => readdirSync(folder)).toEqual([path.basename(file)]);
       chmodSync(folder, 0o500);
       try {
         // The app is still trying to save when it quits, so nothing but quitting keeps the line.
@@ -188,6 +190,22 @@ test.describe('Desktop and browser', () => {
     await expect.poll(lineHasFocus).toBe(true);
     expect(await exists('[aria-label="Scientific keys"]'), 'a later choice stays').toBe(false);
   });
+
+  // Only the Mac’s web view can be asked to end its process.
+  if (process.platform === 'darwin')
+    test('the page comes back when its process ends', async () => {
+      launch();
+      await firstStart();
+      await app.request('eval', 'globalThis.before = true');
+      await app.request('crash');
+      // A page that is gone doesn't answer, so each question has a time limit.
+      const back = () =>
+        Promise.race([
+          app.request('eval', "!('before' in globalThis) && document.querySelector('button') !== null"),
+          new Promise((resolve) => setTimeout(() => resolve('no answer'), 300)),
+        ]);
+      await expect.poll(back).toBe(true);
+    });
 
   test('a check that dies leaves no app behind', async () => {
     launch();

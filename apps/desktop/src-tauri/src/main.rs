@@ -31,6 +31,9 @@ use updates::Release;
 
 /// How long closing waits for the page to keep its unsaved work.
 const CLOSE_WAIT: Duration = Duration::from_millis(1500);
+/// How long WebKit may take to put the page's last `localStorage` writes on disk (it gathers them for half a second).
+/// They are lost if the app ends first: a setting changed just before, or the copy of unsaved work.
+const STORAGE_WAIT: Duration = Duration::from_millis(1000);
 /// The widest layout the page may ask the window to fit.
 const MAX_FIT: f64 = 2000.0;
 
@@ -260,6 +263,9 @@ fn close(window: &WebviewWindow) {
             if let Some(folder) = folder {
                 folder.finish_writing();
             }
+            // The user is done; only the storage isn't.
+            let _ = window.hide();
+            std::thread::sleep(STORAGE_WAIT);
             let _ = window.destroy();
         }
     };
@@ -318,6 +324,12 @@ fn finish_at_exit(window: &WebviewWindow) {
     if let Some(folder) = folder {
         folder.finish_writing();
     }
+    // The user is done; only the storage isn't.
+    let _ = window.hide();
+    let deadline = Instant::now() + STORAGE_WAIT;
+    while Instant::now() < deadline {
+        window::run_events(Duration::from_millis(10));
+    }
 }
 
 fn main() {
@@ -335,6 +347,10 @@ fn main() {
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         // The app builds its own menu bar; until the page sends its part, it has only the standard one.
         .enable_macos_default_menu(false);
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.on_web_content_process_terminate(window::load_again);
+    }
     // A check never meets the owner's running copy.
     if !headless && !env.contains_key("ABACITE_USER_DATA") {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
