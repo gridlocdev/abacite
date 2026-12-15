@@ -109,38 +109,48 @@ test.describe('Desktop and browser', () => {
     await expectDisplay('0');
   });
 
-  test('a line that could not be saved is offered again after the window closes', async () => {
-    launch();
-    await firstStart();
-    await app.type('1+1');
-    await app.press('Enter');
-    const folder = path.join(temp, 'profile', 'Documents', 'Abacite');
-    await expect.poll(() => readdirSync(folder).filter((n) => n.endsWith('.txt')).length).toBe(1);
-    const file = path.join(
-      folder,
-      readdirSync(folder).find((n) => n.endsWith('.txt'))!,
-    );
-    await expect.poll(() => readFileSync(file, 'utf8')).toBe('1+1  # = 2\n');
-    chmodSync(folder, 0o500);
-    try {
-      await app.type('12*12');
+  for (const [how, quit] of [
+    ['its window closes', () => app.close()],
+    ...(process.platform === 'darwin' ? [['it is quit from the Dock', () => app.terminate()] as const] : []),
+  ] as const) {
+    test(`a line that could not be saved is offered again after ${how}`, async () => {
+      launch();
+      await firstStart();
+      await app.type('1+1');
       await app.press('Enter');
-      await expect.poll(() => text('[data-testid="notice"]')).toContain('Couldn’t save');
-      await app.close();
-    } finally {
-      chmodSync(folder, 0o700);
-    }
-    expect(readFileSync(file, 'utf8')).toBe('1+1  # = 2\n');
-    launch();
-    const restore = () =>
-      app.evaluate(() => {
-        const button = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Restore');
-        button?.click();
-        return button !== undefined;
-      });
-    await expect.poll(restore, { message: 'the recovery dialog' }).toBe(true);
-    await expect.poll(() => readFileSync(file, 'utf8')).toBe('1+1  # = 2\n12*12  # = 144\n');
-  });
+      const folder = path.join(temp, 'profile', 'Documents', 'Abacite');
+      await expect.poll(() => readdirSync(folder).filter((n) => n.endsWith('.txt')).length).toBe(1);
+      const file = path.join(
+        folder,
+        readdirSync(folder).find((n) => n.endsWith('.txt'))!,
+      );
+      await expect.poll(() => readFileSync(file, 'utf8')).toBe('1+1  # = 2\n');
+      chmodSync(folder, 0o500);
+      try {
+        // The app is still trying to save when it quits, so nothing but quitting keeps the line.
+        await app.type('12*12');
+        const kept = await app.evaluate(() => {
+          const init = { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true };
+          document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', init));
+          return Object.values(localStorage).some((value) => value.includes('12*12'));
+        });
+        expect(kept, 'no snapshot before quitting').toBe(false);
+        await quit();
+      } finally {
+        chmodSync(folder, 0o700);
+      }
+      expect(readFileSync(file, 'utf8')).toBe('1+1  # = 2\n');
+      launch();
+      const restore = () =>
+        app.evaluate(() => {
+          const button = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Restore');
+          button?.click();
+          return button !== undefined;
+        });
+      await expect.poll(restore, { message: 'the recovery dialog' }).toBe(true);
+      await expect.poll(() => readFileSync(file, 'utf8')).toBe('1+1  # = 2\n12*12  # = 144\n');
+    });
+  }
 
   test('--headless alone runs on a throwaway profile and shows no native UI', async () => {
     const { ABACITE_HEADLESS: _headless, ABACITE_USER_DATA: _userData, ...inherited } = process.env;

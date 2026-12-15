@@ -130,4 +130,10 @@ export class DesktopApp {
       await this.exited;
     }
   }
+
+  /** Quits as the Dock does: the app ends without its window closing first (macOS only). */
+  async terminate(): Promise<void> {
+    this.request('terminate').catch(() => {});
+    await this.exited;
+  }
 }

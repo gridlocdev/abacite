@@ -358,3 +358,12 @@ pub fn zoom(window: &WebviewWindow, memory: &WindowMemory, change: impl Fn(f64) 
 pub fn toggle_maximized(window: &WebviewWindow) -> tauri::Result<()> {
     if window.is_maximized()? { window.unmaximize() } else { window.maximize() }
 }
+
+/// Handles what is waiting for the main thread, for at most `time`.
+#[cfg(target_os = "macos")]
+pub fn run_events(time: Duration) {
+    use objc2_foundation::{NSDate, NSDefaultRunLoopMode, NSRunLoop};
+    let until = NSDate::dateWithTimeIntervalSinceNow(time.as_secs_f64());
+    // SAFETY: the mode is a constant of the system's.
+    NSRunLoop::mainRunLoop().runMode_beforeDate(unsafe { NSDefaultRunLoopMode }, &until);
+}

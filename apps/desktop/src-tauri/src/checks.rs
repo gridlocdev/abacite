@@ -88,6 +88,25 @@ fn native(app: &AppHandle, op: &str, arg: &str) -> Result<Value, String> {
             std::thread::sleep(Duration::from_millis(1));
             Ok(Value::Null)
         }
+        // Quit from the Dock: the app ends without its window closing first. The system asks from its own run loop,
+        // not from inside one of the app's event handlers, so this does too.
+        #[cfg(target_os = "macos")]
+        "terminate" => app
+            .run_on_main_thread(|| {
+                let main = objc2::MainThreadMarker::new().expect("the main thread");
+                let shared = objc2_app_kit::NSApplication::sharedApplication(main);
+                // SAFETY: `terminate:` takes one object, which may be nil.
+                unsafe {
+                    let _: () = objc2::msg_send![
+                        &*shared,
+                        performSelector: objc2::sel!(terminate:),
+                        withObject: None::<&objc2::runtime::AnyObject>,
+                        afterDelay: 0.0f64,
+                    ];
+                }
+            })
+            .map(|()| Value::Null)
+            .map_err(failed),
         _ => Err(format!("Unknown op {op}.")),
     }
 }

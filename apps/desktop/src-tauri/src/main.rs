@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager, RunEvent, State, WebviewWindow, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
@@ -297,6 +297,29 @@ fn on_window_event(window: &WebviewWindow, event: &WindowEvent) {
     }
 }
 
+/// Quit from the Dock, or the system shutting down, ends the app without closing its window. The page still keeps
+/// its unsaved work, and a write under way finishes.
+#[cfg(target_os = "macos")]
+fn finish_at_exit(window: &WebviewWindow) {
+    let desktop = window.state::<Desktop>();
+    if desktop.closing.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let (answer, answered) = std::sync::mpsc::channel();
+    let asked = window.eval_with_callback("__abaciteHost.closing(), true", move |_| {
+        let _ = answer.send(());
+    });
+    // The answer arrives on this thread, which goes back to the system for good after this.
+    let deadline = Instant::now() + CLOSE_WAIT;
+    while asked.is_ok() && answered.try_recv().is_err() && Instant::now() < deadline {
+        window::run_events(Duration::from_millis(10));
+    }
+    let folder = lock(&desktop.folder).clone();
+    if let Some(folder) = folder {
+        folder.finish_writing();
+    }
+}
+
 fn main() {
     let env = std::env::vars_os()
         .filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)))
@@ -365,11 +388,12 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("Abacite could not start")
         .run(|app, event| {
-            // Quit from the Dock, or the system shutting down, skips the window's own closing.
             if let RunEvent::Exit = event
                 && let Some(window) = window::main(app)
             {
                 window::remember(&window, &app.state::<Desktop>().window);
+                #[cfg(target_os = "macos")]
+                finish_at_exit(&window);
             }
         });
 }
