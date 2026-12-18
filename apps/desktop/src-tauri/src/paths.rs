@@ -108,8 +108,11 @@ mod tests {
         assert_eq!(own, DataFolder { folder: "/config/Abacite".into(), overridden: false });
         let check = data_folder(&env(&[]), true, config, temp);
         assert_eq!(check, DataFolder { folder: "/temp/run".into(), overridden: true });
-        let named = data_folder(&env(&[("ABACITE_USER_DATA", "/profile")]), true, config, temp);
-        assert_eq!(named, DataFolder { folder: "/profile".into(), overridden: true });
+        // An absolute path on every system: on Windows "/profile" has no drive and would gain the current one.
+        let profile = std::env::temp_dir().join("profile");
+        let named =
+            data_folder(&env(&[("ABACITE_USER_DATA", profile.to_str().unwrap())]), true, config, temp);
+        assert_eq!(named, DataFolder { folder: profile, overridden: true });
 
         let parent = |data: &DataFolder, mac, cloud: bool| {
             default_parent(mac, Path::new("/home"), Path::new("/home/Documents"), data, |_| cloud)
