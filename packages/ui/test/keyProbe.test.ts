@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CommandCatalog,
   formatShortcut,
+  isMac,
   listenForKeys,
   pressedShortcut,
   PROBE_IDLE_MS,
@@ -18,6 +19,9 @@ const key = (e: Partial<ShortcutEvent>): ShortcutEvent => ({
   altKey: false,
   ...e,
 });
+
+/** The command key of the system the tests run on, as the app reads it: ⌘ on a Mac, Ctrl elsewhere. */
+const MOD: Partial<ShortcutEvent> = isMac ? { metaKey: true } : { ctrlKey: true };
 
 type Listener = (e: Event) => void;
 
@@ -155,13 +159,13 @@ describe('press a shortcut', () => {
     );
     const e = win.press({ key: 'o', ctrlKey: true, metaKey: true });
     expect(e.defaultPrevented).toBe(true);
-    win.press({ key: 'o', metaKey: true });
+    win.press({ key: 'o', ...MOD });
     expect(seen).toEqual(['o', 'o']);
     expect(ran).toEqual([]);
     stop();
     stop();
     expect(ended).toBe(1);
-    win.press({ key: 'o', metaKey: true });
+    win.press({ key: 'o', ...MOD });
     expect(ran).toEqual(['open']);
   });
 
@@ -189,7 +193,7 @@ describe('press a shortcut', () => {
     expect(seen).toEqual([]);
     expect(ended).toBe(1);
     expect(ran).toEqual(['clear']);
-    win.press({ key: 'o', metaKey: true });
+    win.press({ key: 'o', ...MOD });
     expect(ran).toEqual(['clear', 'open']);
   });
 
@@ -209,7 +213,7 @@ describe('press a shortcut', () => {
         () => ended++,
       );
       vi.advanceTimersByTime(PROBE_IDLE_MS - 1);
-      win.press({ key: 'o', metaKey: true });
+      win.press({ key: 'o', ...MOD });
       expect(seen).toEqual(['o']);
       // The key started the wait again.
       vi.advanceTimersByTime(PROBE_IDLE_MS - 1);
@@ -217,7 +221,7 @@ describe('press a shortcut', () => {
       vi.advanceTimersByTime(1);
       expect(ended).toBe(1);
       expect(win.count).toBe(1);
-      win.press({ key: 'o', metaKey: true });
+      win.press({ key: 'o', ...MOD });
       expect(seen).toEqual(['o']);
       expect(ran).toEqual(['open']);
     });
@@ -251,7 +255,7 @@ describe('press a shortcut', () => {
     expect(() => win.press({ key: 'j', metaKey: true })).toThrow('broken');
     expect(ended).toBe(1);
     expect(win.count).toBe(1);
-    win.press({ key: 'o', metaKey: true });
+    win.press({ key: 'o', ...MOD });
     expect(ran).toEqual(['open']);
   });
 });
